@@ -1,5 +1,21 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Database
+
+Postgres on Neon backs the drafts list. `neon deploy` provisions the branch
+and writes the connection strings to `.env.local` (or `.env`):
+
+- `DATABASE_URL` — pooled connection used by the app at runtime (`lib/db.ts`)
+- `DATABASE_URL_UNPOOLED` — direct connection used for schema migrations
+
+Apply schema changes with:
+
+```bash
+npm run db:migrate
+```
+
+Migrations live in `db/migrations` and are tracked in `schema_migrations`.
+
 ## Getting Started
 
 First, run the development server:
