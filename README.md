@@ -9,6 +9,10 @@ provisions the branch and writes the connection strings to `.env.local`
 - `DATABASE_URL` — pooled connection used by the app at runtime (`lib/db.ts`)
 - `DATABASE_URL_UNPOOLED` — direct connection used by drizzle-kit and migrations
 
+Post images are uploaded to Cloudinary and stored in `post_images` (up to 3
+per post). Add `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
+`CLOUDINARY_API_SECRET` to `.env.local`.
+
 The schema is defined in `lib/schema.ts`; queries live in `lib/drafts.ts`.
 
 ```bash

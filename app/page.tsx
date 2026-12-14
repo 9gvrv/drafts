@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { listDrafts } from "@/lib/drafts";
-import { ComposeBox } from "./compose-box";
+import { ComposeBox } from "@/components/compose-box";
+import { ImageCarousel } from "@/components/image-carousel";
 
 const dateFormat = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
@@ -27,9 +28,13 @@ async function DraftList() {
       {drafts.map((draft) => (
         <li key={draft.id} className="py-4">
           <div className="flex items-start justify-between gap-4">
-            <p className="whitespace-pre-wrap text-sm leading-6 text-zinc-800 dark:text-zinc-200">
-              {draft.body}
-            </p>
+            {draft.body ? (
+              <p className="whitespace-pre-wrap text-sm leading-6 text-zinc-800 dark:text-zinc-200">
+                {draft.body}
+              </p>
+            ) : (
+              <span />
+            )}
             <time
               dateTime={new Date(draft.createdAt).toISOString()}
               className="shrink-0 pt-1 font-mono text-xs text-zinc-500 dark:text-zinc-400"
@@ -37,6 +42,11 @@ async function DraftList() {
               {formatDate(draft.createdAt)}
             </time>
           </div>
+          {draft.images.length > 0 ? (
+            <div className="mt-3">
+              <ImageCarousel images={draft.images} />
+            </div>
+          ) : null}
         </li>
       ))}
     </ul>

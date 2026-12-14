@@ -23,3 +23,22 @@ export const drafts = pgTable(
     ),
   ],
 );
+
+export const postImages = pgTable(
+  "post_images",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    postId: integer("post_id")
+      .notNull()
+      .references(() => drafts.id, { onDelete: "cascade" }),
+    imageUrl: text("image_url").notNull(),
+    position: integer().notNull().default(0),
+  },
+  (table) => [
+    index("post_images_post_id_idx").using(
+      "btree",
+      table.postId,
+      table.position,
+    ),
+  ],
+);
