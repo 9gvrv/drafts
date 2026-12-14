@@ -7,14 +7,13 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const form = await request.formData();
-  const title = String(form.get("title") ?? "").trim();
   const body = String(form.get("body") ?? "").trim();
 
-  if (!title) {
-    return Response.json({ error: "Title is required." }, { status: 400 });
+  if (!body) {
+    return Response.json({ error: "Draft content is required." }, { status: 400 });
   }
 
-  await createDraft(title.slice(0, 200), body.slice(0, 10_000));
+  await createDraft(body.slice(0, 10_000));
 
   // Send the browser back to the list so the new draft is visible.
   return Response.redirect(new URL("/", request.url), 303);

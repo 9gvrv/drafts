@@ -1,0 +1,65 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "df2772b8-f1ac-4972-8b8c-d2e89f651939",
+  "prevIds": [
+    "be177e24-fdac-4d62-8dae-508bf45f777a"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "drafts"
+      ],
+      "writes": [
+        "s|ck|public.drafts.drafts_title_check",
+        "n|ck|public.drafts.drafts_title_check",
+        "e|ck|public.drafts.drafts_title_check",
+        "n|con|public.drafts.drafts_title_check"
+      ],
+      "reads": [
+        "n|tbl|public.drafts",
+        "n|sch|public",
+        "e|col|public.drafts.title"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "drafts",
+        "title"
+      ],
+      "writes": [
+        "s|col|public.drafts.title",
+        "n|col|public.drafts.title",
+        "e|col|public.drafts.title"
+      ],
+      "reads": [
+        "n|tbl|public.drafts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"drafts\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"drafts\",\"drafts_title_check\"]"
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"drafts\",\"drafts_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    }
+  ]
+}

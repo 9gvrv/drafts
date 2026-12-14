@@ -1,13 +1,14 @@
-// Applies db/migrations/*.sql in order, tracking applied files in
-// schema_migrations. Uses the direct (unpooled) connection, which is the
-// right one for schema changes. Run with `pnpm db:migrate`.
+// Applies the Drizzle migrations in ./drizzle using the direct (unpooled)
+// connection, which is the right one for schema changes.
+// Run with `pnpm db:migrate`.
 import { existsSync } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 
-if (!process.env.DATABASE_URL) {
-  for (const file of [".env", ".env.local"]) {
+if (!process.env.DATABASE_URL && !process.env.DATABASE_URL_UNPOOLED) {
+  for (const file of [".env.local", ".env"]) {
     if (existsSync(file)) process.loadEnvFile(file);
   }
 }
@@ -22,47 +23,14 @@ if (!connectionString) {
   process.exit(1);
 }
 
-const migrationsDir = path.join(process.cwd(), "db", "migrations");
-const files = (await readdir(migrationsDir))
-  .filter((file) => file.endsWith(".sql"))
-  .sort();
-
 const pool = new Pool({ connectionString, max: 1 });
-const client = await pool.connect();
+const db = drizzle({ client: pool });
 
 try {
-  await client.query(`
-    create table if not exists schema_migrations (
-      name text primary key,
-      applied_at timestamptz not null default now()
-    )
-  `);
-
-  const { rows } = await client.query("select name from schema_migrations");
-  const applied = new Set(rows.map((row) => row.name));
-
-  for (const file of files) {
-    if (applied.has(file)) {
-      console.log(`skip    ${file}`);
-      continue;
-    }
-
-    const sql = await readFile(path.join(migrationsDir, file), "utf8");
-
-    await client.query("begin");
-    try {
-      await client.query(sql);
-      await client.query("insert into schema_migrations (name) values ($1)", [
-        file,
-      ]);
-      await client.query("commit");
-      console.log(`applied ${file}`);
-    } catch (error) {
-      await client.query("rollback");
-      throw error;
-    }
-  }
+  await migrate(db, {
+    migrationsFolder: path.join(process.cwd(), "drizzle"),
+  });
+  console.log("Drizzle migrations applied.");
 } finally {
-  client.release();
   await pool.end();
 }

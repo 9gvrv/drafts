@@ -2,19 +2,23 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Database
 
-Postgres on Neon backs the drafts list. `neon deploy` provisions the branch
-and writes the connection strings to `.env.local` (or `.env`):
+Postgres on Neon backs the drafts list through Drizzle ORM. `neon deploy`
+provisions the branch and writes the connection strings to `.env.local`
+(or `.env`):
 
 - `DATABASE_URL` — pooled connection used by the app at runtime (`lib/db.ts`)
-- `DATABASE_URL_UNPOOLED` — direct connection used for schema migrations
+- `DATABASE_URL_UNPOOLED` — direct connection used by drizzle-kit and migrations
 
-Apply schema changes with:
+The schema is defined in `lib/schema.ts`; queries live in `lib/drafts.ts`.
 
 ```bash
-npm run db:migrate
+npm run db:generate   # generate a migration after changing lib/schema.ts
+npm run db:migrate    # apply migrations from drizzle/
+npm run db:check      # check migration history
 ```
 
-Migrations live in `db/migrations` and are tracked in `schema_migrations`.
+Migrations live in `drizzle/` and are tracked by Drizzle in
+`drizzle.__drizzle_migrations`.
 
 ## Getting Started
 
