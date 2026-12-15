@@ -1,70 +1,5 @@
-import { Suspense } from "react";
-import { listDrafts } from "@/lib/drafts";
 import { ComposeBox } from "@/components/compose-box";
-import { ImageCarousel } from "@/components/image-carousel";
-
-const dateFormat = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-function formatDate(value: Date) {
-  return dateFormat.format(new Date(value));
-}
-
-async function DraftList() {
-  const drafts = await listDrafts();
-
-  if (drafts.length === 0) {
-    return (
-      <p className="rounded-lg border border-dashed border-zinc-300 px-4 py-8 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-        No drafts yet. Save one above to store it in Postgres.
-      </p>
-    );
-  }
-
-  return (
-    <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-      {drafts.map((draft) => (
-        <li key={draft.id} className="py-4">
-          <div className="flex items-start justify-between gap-4">
-            {draft.body ? (
-              <p className="whitespace-pre-wrap text-sm leading-6 text-zinc-800 dark:text-zinc-200">
-                {draft.body}
-              </p>
-            ) : (
-              <span />
-            )}
-            <time
-              dateTime={new Date(draft.createdAt).toISOString()}
-              className="shrink-0 pt-1 font-mono text-xs text-zinc-500 dark:text-zinc-400"
-            >
-              {formatDate(draft.createdAt)}
-            </time>
-          </div>
-          {draft.images.length > 0 ? (
-            <div className="mt-3">
-              <ImageCarousel images={draft.images} />
-            </div>
-          ) : null}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function DraftListSkeleton() {
-  return (
-    <div className="space-y-4" aria-hidden>
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="space-y-2">
-          <div className="h-4 w-1/3 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-          <div className="h-3 w-4/5 animate-pulse rounded bg-zinc-100 dark:bg-zinc-900" />
-        </div>
-      ))}
-    </div>
-  );
-}
+import { DraftList } from "@/components/draft-list";
 
 export default function Home() {
   return (
@@ -75,7 +10,7 @@ export default function Home() {
         <header className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">Drafts</h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Saved to Neon Postgres.
+            Stored in this browser with IndexedDB.
           </p>
         </header>
 
@@ -83,9 +18,7 @@ export default function Home() {
           <h2 className="text-xs font-medium uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
             Recent
           </h2>
-          <Suspense fallback={<DraftListSkeleton />}>
-            <DraftList />
-          </Suspense>
+          <DraftList />
         </section>
       </div>
     </main>

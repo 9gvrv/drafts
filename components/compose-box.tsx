@@ -5,15 +5,47 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type FormEvent,
   type ReactNode,
 } from "react";
 
+import { createDraft } from "@/lib/drafts";
 import { MAX_IMAGES_PER_POST } from "@/lib/limits";
 
 type Attachment = {
   file: File;
   url: string;
 };
+
+type UploadResponse = {
+  urls?: string[];
+  error?: string;
+};
+
+async function uploadAttachments(
+  attachments: Attachment[],
+): Promise<string[]> {
+  const form = new FormData();
+  for (const attachment of attachments) {
+    form.append("images", attachment.file);
+  }
+
+  const response = await fetch("/api/uploads", {
+    method: "POST",
+    body: form,
+  });
+  const data = (await response
+    .json()
+    .catch(() => null)) as UploadResponse | null;
+
+  if (!response.ok || !data?.urls) {
+    throw new Error(
+      data?.error ?? "Could not upload the images. Please try again.",
+    );
+  }
+
+  return data.urls;
+}
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -88,9 +120,11 @@ const toolbarIcons: ReactNode[] = [
 ];
 
 export function ComposeBox() {
-  const [hasText, setHasText] = useState(false);
+  const [body, setBody] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const attachmentsRef = useRef<Attachment[]>([]);
 
@@ -137,6 +171,7 @@ export function ComposeBox() {
     const next = [...attachments, ...additions];
     setAttachments(next);
     syncFileInput(next);
+    setError(null);
   }
 
   function removeFile(index: number) {
@@ -147,16 +182,43 @@ export function ComposeBox() {
     setAttachments(next);
     syncFileInput(next);
     setNotice(null);
+    setError(null);
   }
 
   const atImageLimit = attachments.length >= MAX_IMAGES_PER_POST;
-  const canPost = hasText || attachments.length > 0;
+  const canPost = body.trim().length > 0 || attachments.length > 0;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canPost || isSubmitting) return;
+
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      const imageUrls =
+        attachments.length > 0 ? await uploadAttachments(attachments) : [];
+      await createDraft(body, imageUrls);
+
+      setBody("");
+      for (const attachment of attachments) {
+        URL.revokeObjectURL(attachment.url);
+      }
+      setAttachments([]);
+      syncFileInput([]);
+      setNotice(null);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Could not save this draft.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <form
-      action="/api/drafts"
-      method="post"
-      encType="multipart/form-data"
+      onSubmit={handleSubmit}
       className="border-b border-zinc-200 px-4 pb-3 pt-4 sm:px-6 dark:border-zinc-800"
     >
       <div className="flex gap-3">
@@ -179,18 +241,17 @@ export function ComposeBox() {
           </label>
           <textarea
             id="draft-body"
-            name="body"
             rows={1}
             maxLength={10_000}
             placeholder="What's happening?"
-            onChange={(event) => setHasText(event.target.value.trim().length > 0)}
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
             className="field-sizing-content min-h-14 w-full resize-none bg-transparent py-2 text-xl leading-7 text-zinc-900 outline-none placeholder:text-zinc-500 dark:text-zinc-100 dark:placeholder:text-zinc-500"
           />
 
           <input
             ref={fileInputRef}
             type="file"
-            name="images"
             accept="image/*"
             multiple
             aria-label="Attach images"
@@ -231,6 +292,15 @@ export function ComposeBox() {
               className="mt-2 text-xs text-amber-600 dark:text-amber-400"
             >
               {notice}
+            </p>
+          ) : null}
+
+          {error ? (
+            <p
+              role="alert"
+              className="mt-2 text-xs text-rose-600 dark:text-rose-400"
+            >
+              {error}
             </p>
           ) : null}
 
@@ -281,10 +351,10 @@ export function ComposeBox() {
 
             <button
               type="submit"
-              disabled={!canPost}
+              disabled={!canPost || isSubmitting}
               className="rounded-full bg-zinc-900 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
             >
-              Post
+              {isSubmitting ? "Posting…" : "Post"}
             </button>
           </div>
         </div>

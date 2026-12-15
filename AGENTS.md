@@ -43,6 +43,4 @@ Keep this layout consistent as the app grows:
 
 - `app/` — routes, layouts, and API handlers (`app/api/**/route.ts`) only.
 - `components/` — reusable React components, in kebab-case filenames.
-- `lib/` — domain logic: database schema/queries, external services, and shared constants.
-- `drizzle/` — generated Drizzle migrations and snapshots; do not hand-edit.
-- `scripts/` — standalone maintenance scripts.
+- `lib/` — domain logic: the Dexie/IndexedDB schema and repositories, external services, and shared constants.

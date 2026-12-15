@@ -1,11 +1,5 @@
 import { uploadImage } from "@/lib/cloudinary";
-import { createDraft, listDrafts } from "@/lib/drafts";
 import { MAX_IMAGE_BYTES, MAX_IMAGES_PER_POST } from "@/lib/limits";
-
-export async function GET() {
-  const drafts = await listDrafts();
-  return Response.json({ drafts });
-}
 
 function getImageFiles(form: FormData): File[] {
   return form
@@ -13,14 +7,19 @@ function getImageFiles(form: FormData): File[] {
     .filter((entry): entry is File => entry instanceof File && entry.size > 0);
 }
 
+/**
+ * Uploads post images to Cloudinary and returns their public URLs.
+ *
+ * The draft itself is stored in the browser with IndexedDB, but uploads stay
+ * on the server so the Cloudinary API secret never reaches the client.
+ */
 export async function POST(request: Request) {
   const form = await request.formData();
-  const body = String(form.get("body") ?? "").trim();
   const files = getImageFiles(form);
 
-  if (!body && files.length === 0) {
+  if (files.length === 0) {
     return Response.json(
-      { error: "Add some text or at least one image." },
+      { error: "No images were provided." },
       { status: 400 },
     );
   }
@@ -48,9 +47,9 @@ export async function POST(request: Request) {
     }
   }
 
-  let imageUrls: string[];
   try {
-    imageUrls = await Promise.all(files.map((file) => uploadImage(file)));
+    const urls = await Promise.all(files.map((file) => uploadImage(file)));
+    return Response.json({ urls });
   } catch (error) {
     console.error("Failed to upload draft images", error);
     return Response.json(
@@ -58,9 +57,4 @@ export async function POST(request: Request) {
       { status: 502 },
     );
   }
-
-  await createDraft(body.slice(0, 10_000), imageUrls);
-
-  // Send the browser back to the list so the new draft is visible.
-  return Response.redirect(new URL("/", request.url), 303);
 }

@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Drafts",
-  description: "A small drafts app backed by Neon Postgres.",
+  description: "A small drafts app that stores posts in your browser.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

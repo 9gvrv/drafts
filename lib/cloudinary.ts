@@ -21,7 +21,7 @@ function requireEnv(name: string): string {
  * Uploads one image to Cloudinary with a signed request.
  *
  * Signed uploads keep the API secret on the server: the browser never sees it.
- * Returns the public HTTPS URL to store in `post_images.image_url`.
+ * Returns the public HTTPS URL to store with the draft in IndexedDB.
  */
 export async function uploadImage(file: File): Promise<string> {
   const cloudName = requireEnv("CLOUDINARY_CLOUD_NAME");
