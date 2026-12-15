@@ -1,3 +1,7 @@
+/* Keep the emoji picker's structural CSS below Tailwind utilities so the
+   utilities passed to the picker always win. */
+@layer epr, theme, base, components, utilities;
+
 @import "tailwindcss";
 
 :root {
