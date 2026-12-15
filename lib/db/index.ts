@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 
-import type { Draft, PostImage } from "./schema";
+import type { Draft } from "./schema";
 
 const DB_NAME = "drafts";
 
@@ -14,12 +14,9 @@ const DB_NAME = "drafts";
  *
  * Stores and indexes:
  * - `drafts`: `++id` primary key, `createdAt` / `updatedAt` for sorting.
- * - `postImages`: `++id` primary key, `postId` to load a draft's images,
- *   `[postId+position]` to keep them in upload order.
  */
 export class DraftsDatabase extends Dexie {
   drafts!: EntityTable<Draft, "id">;
-  postImages!: EntityTable<PostImage, "id">;
 
   constructor() {
     super(DB_NAME);
@@ -27,6 +24,11 @@ export class DraftsDatabase extends Dexie {
     this.version(1).stores({
       drafts: "++id, createdAt, updatedAt",
       postImages: "++id, postId, [postId+position]",
+    });
+
+    // The app is text-only now: drop the legacy image store.
+    this.version(2).stores({
+      postImages: null,
     });
   }
 }

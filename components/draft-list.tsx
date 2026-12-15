@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { ImageCarousel } from "@/components/image-carousel";
 import {
   deleteDraft,
   listDrafts,
+  MAX_DRAFT_BODY_LENGTH,
   subscribeToDrafts,
   updateDraft,
-  type DraftWithImages,
+  type Draft,
 } from "@/lib/drafts";
 
 const dateFormat = new Intl.DateTimeFormat("en", {
@@ -40,7 +40,7 @@ function DraftListSkeleton() {
 }
 
 export function DraftList() {
-  const [drafts, setDrafts] = useState<DraftWithImages[]>([]);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -88,7 +88,7 @@ export function DraftList() {
     };
   }, [load]);
 
-  function startEditing(draft: DraftWithImages) {
+  function startEditing(draft: Draft) {
     setEditingId(draft.id);
     setEditBody(draft.body);
     setError(null);
@@ -200,7 +200,7 @@ export function DraftList() {
                   <textarea
                     id={`draft-edit-${draft.id}`}
                     rows={3}
-                    maxLength={10_000}
+                    maxLength={MAX_DRAFT_BODY_LENGTH}
                     value={editBody}
                     onChange={(event) => setEditBody(event.target.value)}
                     className="field-sizing-content w-full resize-none rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-sm leading-6 text-zinc-800 outline-none focus:border-sky-500 dark:border-zinc-700 dark:text-zinc-200 dark:focus:border-sky-400"
@@ -227,13 +227,9 @@ export function DraftList() {
               ) : (
                 <>
                   <div className="flex items-start justify-between gap-4">
-                    {draft.body ? (
-                      <p className="whitespace-pre-wrap text-sm leading-6 text-zinc-800 dark:text-zinc-200">
-                        {draft.body}
-                      </p>
-                    ) : (
-                      <span />
-                    )}
+                    <p className="whitespace-pre-wrap text-sm leading-6 text-zinc-800 dark:text-zinc-200">
+                      {draft.body}
+                    </p>
                     <time
                       dateTime={draft.createdAt}
                       className="shrink-0 pt-1 font-mono text-xs text-zinc-500 dark:text-zinc-400"
@@ -241,12 +237,6 @@ export function DraftList() {
                       {formatDate(draft.createdAt)}
                     </time>
                   </div>
-
-                  {draft.images.length > 0 ? (
-                    <div className="mt-3">
-                      <ImageCarousel images={draft.images} />
-                    </div>
-                  ) : null}
 
                   <div className="mt-2 flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
                     <button

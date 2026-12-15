@@ -1,34 +1,34 @@
 # Drafts
 
-A small X-style drafting app built with Next.js, React, and TypeScript. Drafts
-are stored locally in the browser with **IndexedDB** through
-[Dexie.js](https://dexie.org). Post images are uploaded to Cloudinary.
+A small X-style text drafting app built with Next.js, React, and TypeScript.
+Drafts are stored locally in the browser with **IndexedDB** through
+[Dexie.js](https://dexie.org).
 
-There is no database server, no ORM, and no backend persistence layer.
+There is no database server, ORM, image upload service, or backend persistence
+layer. The app is text-only.
 
 ## Architecture
 
 | Path | Responsibility |
 | --- | --- |
-| `lib/db/schema.ts` | Entity interfaces: `Draft`, `PostImage`, `DraftWithImages`. |
-| `lib/db/index.ts` | The single Dexie instance, database name/version, indexes, and a client-side guard. |
+| `lib/db/schema.ts` | The `Draft` entity interface. |
+| `lib/db/index.ts` | The single Dexie instance, database version, indexes, and a client-side guard. |
 | `lib/drafts.ts` | Data-access repository: list, search, get, create, update, delete, change notifications. |
-| `app/api/uploads/route.ts` | Validates and uploads images to Cloudinary; returns public URLs. |
-| `components/compose-box.tsx` | X-style composer; uploads images, then writes the draft to IndexedDB. |
+| `components/compose-box.tsx` | X-style composer that writes a draft to IndexedDB. |
 | `components/draft-list.tsx` | Client-side draft list with inline editing and deletion. |
 
 IndexedDB only exists in the browser. All persistence calls run in Client
 Components after hydration (effects and event handlers); the server render only
-produces the page shell. The Cloudinary API secret stays on the server in the
-upload route.
+produces the page shell.
 
 ### IndexedDB schema
 
-Database name: `drafts`, version `1`.
+Database name: `drafts`, version `2`.
 
 - `drafts` — `++id` primary key, indexes on `createdAt` and `updatedAt`.
-- `postImages` — `++id` primary key, index on `postId`, compound index
-  `[postId+position]` for stable image order.
+- Version `2` drops the legacy `postImages` store from the earlier
+  image-supporting version. Image data is discarded; text drafts are kept.
+  Image-only drafts remain as empty text entries and can be deleted.
 
 Schema changes belong in `lib/db/index.ts`: add a new `version(n).stores(...)`
 block and an `upgrade()` callback when existing rows need to be transformed.
@@ -43,28 +43,11 @@ private windows. Clearing site data for the app deletes the drafts.
 
 ```bash
 pnpm install
-cp .env.example .env.local
-```
-
-Fill in the Cloudinary credentials in `.env.local`:
-
-```bash
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-```
-
-These are only needed for image uploads. Text-only drafts work without them.
-
-Start the app:
-
-```bash
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-Limits: up to 3 images per draft, 8 MB each.
+Open [http://localhost:3000](http://localhost:3000). No environment variables
+are required.
 
 ## Scripts
 
