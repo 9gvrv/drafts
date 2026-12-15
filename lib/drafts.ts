@@ -1,9 +1,12 @@
 import { DraftsStorageError, getDb } from "@/lib/db";
-import type { Draft } from "@/lib/db/schema";
+import type { Draft, DraftGif } from "@/lib/db/schema";
 
-export type { Draft } from "@/lib/db/schema";
+export type { Draft, DraftGif } from "@/lib/db/schema";
 
 export const MAX_DRAFT_BODY_LENGTH = 10_000;
+
+const MAX_GIF_TITLE_LENGTH = 200;
+const MAX_GIF_URL_LENGTH = 2_048;
 
 const DRAFTS_CHANGED_EVENT = "drafts:changed";
 
@@ -13,6 +16,29 @@ function nowIso(): string {
 
 function normalizeBody(body: string): string {
   return body.slice(0, MAX_DRAFT_BODY_LENGTH);
+}
+
+/**
+ * Keeps only the fields a draft needs and trims the strings so a malformed
+ * attachment cannot bloat IndexedDB.
+ */
+function normalizeGif(gif: DraftGif): DraftGif {
+  const width =
+    Number.isFinite(gif.width) && gif.width > 0 ? Math.round(gif.width) : 480;
+  const height =
+    Number.isFinite(gif.height) && gif.height > 0
+      ? Math.round(gif.height)
+      : 480;
+
+  return {
+    id: gif.id.slice(0, 100),
+    title: gif.title.trim().slice(0, MAX_GIF_TITLE_LENGTH) || "GIF",
+    url: gif.url.slice(0, MAX_GIF_URL_LENGTH),
+    previewUrl: gif.previewUrl.slice(0, MAX_GIF_URL_LENGTH),
+    posterUrl: gif.posterUrl?.slice(0, MAX_GIF_URL_LENGTH),
+    width,
+    height,
+  };
 }
 
 /**
@@ -76,19 +102,24 @@ export async function getDraft(id: number): Promise<Draft | null> {
 }
 
 /**
- * Creates a text draft.
+ * Creates a draft, optionally with a GIF attached.
  */
-export async function createDraft(body: string): Promise<Draft> {
+export async function createDraft(
+  body: string,
+  gif?: DraftGif | null,
+): Promise<Draft> {
   const draft = await withStorageErrors("save draft", async () => {
     const timestamp = nowIso();
     const text = normalizeBody(body);
-    const id = await getDb().drafts.add({
+    const record = {
       body: text,
+      ...(gif ? { gif: normalizeGif(gif) } : {}),
       createdAt: timestamp,
       updatedAt: timestamp,
-    });
+    };
+    const id = await getDb().drafts.add(record);
 
-    return { id, body: text, createdAt: timestamp, updatedAt: timestamp };
+    return { id, ...record };
   });
 
   notifyDraftsChanged();

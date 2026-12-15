@@ -1,4 +1,23 @@
 /**
+ * A GIF attached to a draft.
+ *
+ * The media is never copied into IndexedDB: only the delivery URLs returned by
+ * KLIPY are stored, and the player streams straight from KLIPY's CDN.
+ */
+export interface DraftGif {
+  id: string;
+  title: string;
+  /** MP4 played in the post. */
+  url: string;
+  /** Small MP4 used for thumbnails in the GIF picker. */
+  previewUrl: string;
+  /** Still frame shown until the video starts playing. */
+  posterUrl?: string;
+  width: number;
+  height: number;
+}
+
+/**
  * A draft persisted in IndexedDB.
  *
  * Timestamps are ISO-8601 strings: they sort lexicographically (which the
@@ -9,6 +28,7 @@
 export interface Draft {
   id: number;
   body: string;
+  gif?: DraftGif;
   createdAt: string;
   updatedAt: string;
 }

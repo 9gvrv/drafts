@@ -11,7 +11,12 @@ import {
 } from "react";
 
 import { EmojiPickerPanel } from "@/components/emoji-picker";
-import { createDraft, MAX_DRAFT_BODY_LENGTH } from "@/lib/drafts";
+import { GifPickerPanel } from "@/components/gif-picker";
+import {
+  createDraft,
+  MAX_DRAFT_BODY_LENGTH,
+  type DraftGif,
+} from "@/lib/drafts";
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -88,20 +93,38 @@ const emojiIcon = (
   </Icon>
 );
 
+const closeIcon = (
+  <Icon>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+);
+
+function toolbarButtonClass(isActive: boolean) {
+  return `flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-sky-50 hover:text-sky-600 dark:hover:bg-sky-950/60 dark:hover:text-sky-400 ${
+    isActive
+      ? "bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400"
+      : ""
+  }`;
+}
+
 export function ComposeBox() {
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [gif, setGif] = useState<DraftGif | null>(null);
+  const [openPicker, setOpenPicker] = useState<"emoji" | "gif" | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const gifPickerRef = useRef<HTMLDivElement>(null);
   const postButtonRef = useRef<HTMLButtonElement>(null);
-  // The textarea is blurred while the picker has focus, so remember where the
+  // The textarea is blurred while a picker has focus, so remember where the
   // caret was before each emoji is inserted.
   const selectionRef = useRef({ start: 0, end: 0 });
 
-  const canPost = body.trim().length > 0;
+  const isEmojiPickerOpen = openPicker === "emoji";
+  const isGifPickerOpen = openPicker === "gif";
+  const canPost = body.trim().length > 0 || gif !== null;
 
   const rememberSelection = useCallback(() => {
     const textarea = textareaRef.current;
@@ -113,11 +136,11 @@ export function ComposeBox() {
   }, []);
 
   const dismissPicker = useCallback(() => {
-    setIsPickerOpen(false);
+    setOpenPicker(null);
   }, []);
 
   const closePicker = useCallback(() => {
-    setIsPickerOpen(false);
+    setOpenPicker(null);
 
     const textarea = textareaRef.current;
     if (!textarea) return;
@@ -148,11 +171,21 @@ export function ComposeBox() {
     [body],
   );
 
+  const chooseGif = useCallback(
+    (selected: DraftGif) => {
+      setGif(selected);
+      closePicker();
+    },
+    [closePicker],
+  );
+
   useEffect(() => {
-    if (!isPickerOpen) return;
+    if (!openPicker) return;
 
     function handlePointerDown(event: PointerEvent) {
-      if (pickerRef.current?.contains(event.target as Node)) return;
+      const target = event.target as Node;
+      if (pickerRef.current?.contains(target)) return;
+      if (gifPickerRef.current?.contains(target)) return;
       dismissPicker();
     }
 
@@ -169,7 +202,7 @@ export function ComposeBox() {
       document.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [isPickerOpen, closePicker, dismissPicker]);
+  }, [openPicker, closePicker, dismissPicker]);
 
   // Enter inside the picker's search field would submit the surrounding form.
   function handlePickerKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -181,8 +214,8 @@ export function ComposeBox() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    // Controls inside the emoji picker live inside this form; only the Post
-    // button (or the textarea via Enter) may submit it.
+    // Controls inside the emoji and GIF pickers live inside this form; only
+    // the Post button (or the textarea via Enter) may submit it.
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     if (submitter && submitter !== postButtonRef.current) return;
     if (!canPost || isSubmitting) return;
@@ -191,8 +224,9 @@ export function ComposeBox() {
     setError(null);
 
     try {
-      await createDraft(body);
+      await createDraft(body, gif);
       setBody("");
+      setGif(null);
       selectionRef.current = { start: 0, end: 0 };
     } catch (cause) {
       setError(
@@ -245,6 +279,31 @@ export function ComposeBox() {
             className="field-sizing-content min-h-14 w-full resize-none bg-transparent py-2 text-xl leading-7 text-zinc-900 outline-none placeholder:text-zinc-500 dark:text-zinc-100 dark:placeholder:text-zinc-500"
           />
 
+          {gif ? (
+            <div className="relative mt-2 inline-flex max-w-full">
+              <video
+                src={gif.url}
+                poster={gif.posterUrl}
+                width={gif.width}
+                height={gif.height}
+                autoPlay
+                loop
+                muted
+                playsInline
+                aria-label={gif.title}
+                className="h-auto w-auto max-h-80 max-w-full rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900"
+              />
+              <button
+                type="button"
+                aria-label="Remove GIF"
+                onClick={() => setGif(null)}
+                className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-zinc-950/70 text-white shadow-sm backdrop-blur transition-colors hover:bg-zinc-950/90"
+              >
+                {closeIcon}
+              </button>
+            </div>
+          ) : null}
+
           {error ? (
             <p
               role="alert"
@@ -261,20 +320,18 @@ export function ComposeBox() {
                   type="button"
                   aria-label="Add emoji"
                   aria-haspopup="dialog"
-                  aria-expanded={isPickerOpen}
+                  aria-expanded={isEmojiPickerOpen}
                   onClick={() =>
-                    isPickerOpen ? closePicker() : setIsPickerOpen(true)
+                    isEmojiPickerOpen
+                      ? closePicker()
+                      : setOpenPicker("emoji")
                   }
-                  className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-sky-50 hover:text-sky-600 dark:hover:bg-sky-950/60 dark:hover:text-sky-400 ${
-                    isPickerOpen
-                      ? "bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400"
-                      : ""
-                  }`}
+                  className={toolbarButtonClass(isEmojiPickerOpen)}
                 >
                   {emojiIcon}
                 </button>
 
-                {isPickerOpen ? (
+                {isEmojiPickerOpen ? (
                   <div
                     role="dialog"
                     aria-label="Emoji picker"
@@ -282,6 +339,37 @@ export function ComposeBox() {
                     className="fixed inset-x-3 bottom-3 z-40 sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-80"
                   >
                     <EmojiPickerPanel onSelect={insertEmoji} />
+                  </div>
+                ) : null}
+              </div>
+
+              <div ref={gifPickerRef} className="relative">
+                <button
+                  type="button"
+                  aria-label="Add GIF"
+                  aria-haspopup="dialog"
+                  aria-expanded={isGifPickerOpen}
+                  onClick={() =>
+                    isGifPickerOpen ? closePicker() : setOpenPicker("gif")
+                  }
+                  className={toolbarButtonClass(isGifPickerOpen)}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="rounded border-[1.5px] border-current px-1 py-px text-[10px] font-bold leading-none tracking-wide"
+                  >
+                    GIF
+                  </span>
+                </button>
+
+                {isGifPickerOpen ? (
+                  <div
+                    role="dialog"
+                    aria-label="GIF picker"
+                    onKeyDown={handlePickerKeyDown}
+                    className="fixed inset-x-3 bottom-3 z-40 sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-80"
+                  >
+                    <GifPickerPanel onSelect={chooseGif} />
                   </div>
                 ) : null}
               </div>

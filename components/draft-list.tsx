@@ -227,9 +227,27 @@ export function DraftList() {
               ) : (
                 <>
                   <div className="flex items-start justify-between gap-4">
-                    <p className="whitespace-pre-wrap text-sm leading-6 text-zinc-800 dark:text-zinc-200">
-                      {draft.body}
-                    </p>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      {draft.body ? (
+                        <p className="whitespace-pre-wrap text-sm leading-6 text-zinc-800 dark:text-zinc-200">
+                          {draft.body}
+                        </p>
+                      ) : null}
+                      {draft.gif ? (
+                        <video
+                          src={draft.gif.url}
+                          poster={draft.gif.posterUrl}
+                          width={draft.gif.width}
+                          height={draft.gif.height}
+                          aria-label={draft.gif.title}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          className="h-auto w-auto max-h-96 max-w-full rounded-xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900"
+                        />
+                      ) : null}
+                    </div>
                     <time
                       dateTime={draft.createdAt}
                       className="shrink-0 pt-1 font-mono text-xs text-zinc-500 dark:text-zinc-400"
