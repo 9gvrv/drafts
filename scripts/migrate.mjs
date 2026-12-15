@@ -6,6 +6,7 @@ import path from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
+import { withVerifiedSsl } from "../lib/database-url.mjs";
 
 if (!process.env.DATABASE_URL && !process.env.DATABASE_URL_UNPOOLED) {
   for (const file of [".env.local", ".env"]) {
@@ -23,7 +24,10 @@ if (!connectionString) {
   process.exit(1);
 }
 
-const pool = new Pool({ connectionString, max: 1 });
+const pool = new Pool({
+  connectionString: withVerifiedSsl(connectionString),
+  max: 1,
+});
 const db = drizzle({ client: pool });
 
 try {

@@ -1,5 +1,6 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { withVerifiedSsl } from "./database-url.mjs";
 
 /**
  * A single pool and Drizzle client per process. Cached on `globalThis` so
@@ -24,7 +25,7 @@ export function getDb(): NodePgDatabase {
     }
 
     const pool = new Pool({
-      connectionString,
+      connectionString: withVerifiedSsl(connectionString),
       max: 5,
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 10_000,
