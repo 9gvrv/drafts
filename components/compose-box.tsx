@@ -10,100 +10,38 @@ import {
   type ReactNode,
 } from "react";
 
+import { DefaultAvatar } from "@/components/default-avatar";
 import { EmojiPickerPanel } from "@/components/emoji-picker";
 import { GifPickerPanel } from "@/components/gif-picker";
+import {
+  CloseIcon,
+  EmojiIcon,
+  ImageIcon,
+  LocationIcon,
+  LockIcon,
+  PollIcon,
+  ScheduleIcon,
+} from "@/components/icons";
 import {
   createDraft,
   MAX_DRAFT_BODY_LENGTH,
   type DraftGif,
 } from "@/lib/drafts";
 
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className="h-[18px] w-[18px]"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {children}
-    </svg>
-  );
-}
-
-function ToolbarIcon({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+function ToolbarIcon({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-8 w-8 items-center justify-center ${className}`}
+      className="hidden h-9 w-9 items-center justify-center text-foreground/90 sm:flex"
     >
       {children}
     </span>
   );
 }
 
-const quoteIcon = (
-  <Icon>
-    <path d="M9.5 11H7a2.5 2.5 0 0 1-2.5-2.5v0A2.5 2.5 0 0 1 7 6h.5A4.5 4.5 0 0 1 12 10.5V17" />
-    <path d="M19.5 11H17a2.5 2.5 0 0 1-2.5-2.5v0A2.5 2.5 0 0 1 17 6h.5A4.5 4.5 0 0 1 22 10.5V17" />
-  </Icon>
-);
-
-const listIcon = (
-  <Icon>
-    <path d="M9 6h11M9 12h11M9 18h11" />
-    <circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none" />
-    <circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none" />
-    <circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none" />
-  </Icon>
-);
-
-const scheduleIcon = (
-  <Icon>
-    <rect x="3" y="5" width="18" height="16" rx="2" />
-    <path d="M8 3v4M16 3v4M3 10h18" />
-    <path d="M12 13.5v3l2 1.5" />
-  </Icon>
-);
-
-const moreIcon = (
-  <Icon>
-    <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" />
-    <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
-    <circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none" />
-  </Icon>
-);
-
-const emojiIcon = (
-  <Icon>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M8.5 14.5a4.5 4.5 0 0 0 7 0" />
-    <circle cx="9" cy="9.5" r="0.75" fill="currentColor" stroke="none" />
-    <circle cx="15" cy="9.5" r="0.75" fill="currentColor" stroke="none" />
-  </Icon>
-);
-
-const closeIcon = (
-  <Icon>
-    <path d="M6 6l12 12M18 6L6 18" />
-  </Icon>
-);
-
 function toolbarButtonClass(isActive: boolean) {
-  return `flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-sky-50 hover:text-sky-600 dark:hover:bg-sky-950/60 dark:hover:text-sky-400 ${
-    isActive
-      ? "bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400"
-      : ""
+  return `flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-accent/10 hover:text-accent ${
+    isActive ? "bg-accent/10 text-accent" : "text-foreground/90"
   }`;
 }
 
@@ -240,21 +178,10 @@ export function ComposeBox() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="border-b border-zinc-200 px-4 pb-3 pt-4 sm:px-6 dark:border-zinc-800"
+      className="border-b border-line px-4 py-3"
     >
       <div className="flex gap-3">
-        <div
-          aria-hidden="true"
-          className="mt-1 h-10 w-10 shrink-0 overflow-hidden rounded-full bg-gradient-to-br from-amber-300 via-orange-400 to-rose-500 ring-1 ring-black/10 dark:ring-white/15"
-        >
-          <svg viewBox="0 0 40 40" className="h-full w-full">
-            <circle cx="20" cy="15.5" r="7.5" fill="rgba(255,255,255,0.88)" />
-            <path
-              d="M5 41c1.2-9.5 7.2-14.5 15-14.5s13.8 5 15 14.5"
-              fill="rgba(255,255,255,0.88)"
-            />
-          </svg>
-        </div>
+        <DefaultAvatar className="mt-0.5 h-10 w-10" />
 
         <div className="min-w-0 flex-1">
           <label htmlFor="draft-body" className="sr-only">
@@ -276,11 +203,11 @@ export function ComposeBox() {
             }}
             onSelect={rememberSelection}
             onBlur={rememberSelection}
-            className="field-sizing-content min-h-14 w-full resize-none bg-transparent py-2 text-xl leading-7 text-zinc-900 outline-none placeholder:text-zinc-500 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+            className="field-sizing-content min-h-[52px] w-full resize-none bg-transparent py-2 text-[20px] leading-6 text-foreground outline-none placeholder:text-muted"
           />
 
           {gif ? (
-            <div className="relative mt-2 inline-flex max-w-full">
+            <div className="relative mt-3 inline-flex max-w-full">
               <video
                 src={gif.url}
                 poster={gif.posterUrl}
@@ -291,57 +218,30 @@ export function ComposeBox() {
                 muted
                 playsInline
                 aria-label={gif.title}
-                className="h-auto w-auto max-h-80 max-w-full rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900"
+                className="h-auto max-h-80 w-auto max-w-full rounded-2xl border border-line bg-white/5"
               />
               <button
                 type="button"
                 aria-label="Remove GIF"
                 onClick={() => setGif(null)}
-                className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-zinc-950/70 text-white shadow-sm backdrop-blur transition-colors hover:bg-zinc-950/90"
+                className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white shadow-sm backdrop-blur transition-colors hover:bg-black/90"
               >
-                {closeIcon}
+                <CloseIcon className="h-4 w-4" />
               </button>
             </div>
           ) : null}
 
           {error ? (
-            <p
-              role="alert"
-              className="mt-2 text-xs text-rose-600 dark:text-rose-400"
-            >
+            <p role="alert" className="mt-2 text-sm text-rose-400">
               {error}
             </p>
           ) : null}
 
           <div className="mt-1 flex items-center justify-between gap-3 py-1">
-            <div className="flex items-center gap-0.5 text-zinc-500 sm:gap-1.5 dark:text-zinc-300">
-              <div ref={pickerRef} className="relative">
-                <button
-                  type="button"
-                  aria-label="Add emoji"
-                  aria-haspopup="dialog"
-                  aria-expanded={isEmojiPickerOpen}
-                  onClick={() =>
-                    isEmojiPickerOpen
-                      ? closePicker()
-                      : setOpenPicker("emoji")
-                  }
-                  className={toolbarButtonClass(isEmojiPickerOpen)}
-                >
-                  {emojiIcon}
-                </button>
-
-                {isEmojiPickerOpen ? (
-                  <div
-                    role="dialog"
-                    aria-label="Emoji picker"
-                    onKeyDown={handlePickerKeyDown}
-                    className="fixed inset-x-3 bottom-3 z-40 sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-80"
-                  >
-                    <EmojiPickerPanel onSelect={insertEmoji} />
-                  </div>
-                ) : null}
-              </div>
+            <div className="-ml-2 flex items-center gap-0.5 text-foreground/90 sm:gap-1">
+              <ToolbarIcon>
+                <ImageIcon />
+              </ToolbarIcon>
 
               <div ref={gifPickerRef} className="relative">
                 <button
@@ -374,19 +274,48 @@ export function ComposeBox() {
                 ) : null}
               </div>
 
-              <ToolbarIcon>{quoteIcon}</ToolbarIcon>
-              <ToolbarIcon className="hidden sm:flex">{listIcon}</ToolbarIcon>
-              <ToolbarIcon className="hidden sm:flex">
-                {scheduleIcon}
-              </ToolbarIcon>
-              <ToolbarIcon className="hidden sm:flex">{moreIcon}</ToolbarIcon>
-
-              <span className="mx-1 h-6 w-px bg-zinc-300 dark:bg-zinc-700" />
               <ToolbarIcon>
-                <Icon>
-                  <rect x="5" y="10" width="14" height="10" rx="2" />
-                  <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                </Icon>
+                <PollIcon />
+              </ToolbarIcon>
+
+              <div ref={pickerRef} className="relative">
+                <button
+                  type="button"
+                  aria-label="Add emoji"
+                  aria-haspopup="dialog"
+                  aria-expanded={isEmojiPickerOpen}
+                  onClick={() =>
+                    isEmojiPickerOpen
+                      ? closePicker()
+                      : setOpenPicker("emoji")
+                  }
+                  className={toolbarButtonClass(isEmojiPickerOpen)}
+                >
+                  <EmojiIcon />
+                </button>
+
+                {isEmojiPickerOpen ? (
+                  <div
+                    role="dialog"
+                    aria-label="Emoji picker"
+                    onKeyDown={handlePickerKeyDown}
+                    className="fixed inset-x-3 bottom-3 z-40 sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-80"
+                  >
+                    <EmojiPickerPanel onSelect={insertEmoji} />
+                  </div>
+                ) : null}
+              </div>
+
+              <ToolbarIcon>
+                <ScheduleIcon />
+              </ToolbarIcon>
+              <ToolbarIcon>
+                <LocationIcon />
+              </ToolbarIcon>
+
+              <span className="mx-1 hidden h-6 w-px bg-line sm:block" />
+              <ToolbarIcon>
+                <LockIcon />
               </ToolbarIcon>
             </div>
 
@@ -394,7 +323,7 @@ export function ComposeBox() {
               ref={postButtonRef}
               type="submit"
               disabled={!canPost || isSubmitting}
-              className="rounded-full bg-zinc-900 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
+              className="rounded-full bg-foreground px-4 py-1.5 text-[15px] font-bold text-black transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSubmitting ? "Posting…" : "Post"}
             </button>

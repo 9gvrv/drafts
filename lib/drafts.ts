@@ -114,6 +114,7 @@ export async function createDraft(
     const record = {
       body: text,
       ...(gif ? { gif: normalizeGif(gif) } : {}),
+      liked: false,
       createdAt: timestamp,
       updatedAt: timestamp,
     };
@@ -146,6 +147,27 @@ export async function updateDraft(id: number, body: string): Promise<Draft> {
 
   notifyDraftsChanged();
   return draft;
+}
+
+/**
+ * Sets whether a draft is liked. Likes are local to this browser, like the
+ * drafts themselves.
+ */
+export async function setDraftLiked(
+  id: number,
+  liked: boolean,
+): Promise<void> {
+  await withStorageErrors("update draft", async () => {
+    const db = getDb();
+    const existing = await db.drafts.get(id);
+    if (!existing) {
+      throw new DraftsStorageError("This draft no longer exists.");
+    }
+
+    await db.drafts.update(id, { liked });
+  });
+
+  notifyDraftsChanged();
 }
 
 /**

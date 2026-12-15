@@ -29,6 +29,8 @@ export interface Draft {
   id: number;
   body: string;
   gif?: DraftGif;
+  /** Whether the local profile has liked this post. */
+  liked?: boolean;
   createdAt: string;
   updatedAt: string;
 }
