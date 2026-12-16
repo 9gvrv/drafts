@@ -1,5 +1,6 @@
 import { DraftsStorageError, getDb } from "@/lib/db";
 import type { Draft, DraftGif } from "@/lib/db/schema";
+import { normalizeTag } from "@/lib/tags";
 
 export type { Draft, DraftGif } from "@/lib/db/schema";
 
@@ -61,12 +62,31 @@ async function withStorageErrors<T>(
   }
 }
 
+export type ListDraftsOptions = {
+  limit?: number;
+  /** Only list drafts posted under this timeline tag; `null` lists them all. */
+  tag?: string | null;
+};
+
+function matchesTag(draft: Draft, tag: string | null): boolean {
+  if (!tag) return true;
+  return draft.tag?.toLowerCase() === tag.toLowerCase();
+}
+
 /**
- * Lists the newest drafts.
+ * Lists the newest drafts, optionally filtered to one timeline tag.
  */
-export async function listDrafts(limit = 50): Promise<Draft[]> {
+export async function listDrafts({
+  limit = 50,
+  tag = null,
+}: ListDraftsOptions = {}): Promise<Draft[]> {
   return withStorageErrors("load drafts", () =>
-    getDb().drafts.orderBy("createdAt").reverse().limit(limit).toArray(),
+    getDb()
+      .drafts.orderBy("createdAt")
+      .reverse()
+      .filter((draft) => matchesTag(draft, tag))
+      .limit(limit)
+      .toArray(),
   );
 }
 
@@ -76,16 +96,21 @@ export async function listDrafts(limit = 50): Promise<Draft[]> {
  */
 export async function searchDrafts(
   query: string,
-  limit = 50,
+  options: ListDraftsOptions = {},
 ): Promise<Draft[]> {
   const term = query.trim().toLowerCase();
-  if (!term) return listDrafts(limit);
+  if (!term) return listDrafts(options);
+
+  const { limit = 50, tag = null } = options;
 
   return withStorageErrors("search drafts", () =>
     getDb()
       .drafts.orderBy("createdAt")
       .reverse()
-      .filter((draft) => draft.body.toLowerCase().includes(term))
+      .filter(
+        (draft) =>
+          matchesTag(draft, tag) && draft.body.toLowerCase().includes(term),
+      )
       .limit(limit)
       .toArray(),
   );
@@ -102,18 +127,21 @@ export async function getDraft(id: number): Promise<Draft | null> {
 }
 
 /**
- * Creates a draft, optionally with a GIF attached.
+ * Creates a draft, optionally with a GIF and a timeline tag attached.
  */
 export async function createDraft(
   body: string,
   gif?: DraftGif | null,
+  tag?: string | null,
 ): Promise<Draft> {
   const draft = await withStorageErrors("save draft", async () => {
     const timestamp = nowIso();
     const text = normalizeBody(body);
+    const normalizedTag = tag ? normalizeTag(tag) : "";
     const record = {
       body: text,
       ...(gif ? { gif: normalizeGif(gif) } : {}),
+      ...(normalizedTag ? { tag: normalizedTag } : {}),
       liked: false,
       createdAt: timestamp,
       updatedAt: timestamp,

@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { DraftPost } from "@/components/draft-post";
+import { useTimeline } from "@/components/timeline-provider";
 import {
   deleteDraft,
   listDrafts,
@@ -47,31 +48,41 @@ export function DraftList() {
   const [savingId, setSavingId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
+  // Guards against out-of-order results when the timeline tag changes quickly.
+  const requestRef = useRef(0);
+  const { activeTag } = useTimeline();
+
   const load = useCallback(async () => {
+    const request = ++requestRef.current;
+
     try {
-      const next = await listDrafts();
+      const next = await listDrafts({ tag: activeTag });
+      if (request !== requestRef.current) return;
+
       setDrafts(next);
       setError(null);
       setStatus("ready");
     } catch (cause) {
+      if (request !== requestRef.current) return;
+
       setError(errorMessage(cause));
       setStatus("error");
     }
-  }, []);
+  }, [activeTag]);
 
   useEffect(() => {
-    let cancelled = false;
+    const request = ++requestRef.current;
 
     async function refresh() {
       try {
-        const next = await listDrafts();
-        if (cancelled) return;
+        const next = await listDrafts({ tag: activeTag });
+        if (request !== requestRef.current) return;
 
         setDrafts(next);
         setError(null);
         setStatus("ready");
       } catch (cause) {
-        if (cancelled) return;
+        if (request !== requestRef.current) return;
 
         setError(errorMessage(cause));
         setStatus("error");
@@ -85,10 +96,11 @@ export function DraftList() {
     void refresh();
 
     return () => {
-      cancelled = true;
       unsubscribe();
+      // Ignore results from a request that started before the tag changed.
+      requestRef.current += 1;
     };
-  }, [load]);
+  }, [activeTag, load]);
 
   function startEditing(draft: Draft) {
     setEditingId(draft.id);
@@ -192,9 +204,13 @@ export function DraftList() {
   if (drafts.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
-        <p className="text-[17px] font-bold text-foreground">No posts yet</p>
+        <p className="text-[17px] font-bold text-foreground">
+          {activeTag ? `No posts tagged #${activeTag}` : "No posts yet"}
+        </p>
         <p className="max-w-[300px] text-[15px] leading-5 text-muted">
-          Anything you post above is saved in this browser and shows up here.
+          {activeTag
+            ? "Pick this tag in the composer above and your post shows up here."
+            : "Anything you post above is saved in this browser and shows up here."}
         </p>
       </div>
     );

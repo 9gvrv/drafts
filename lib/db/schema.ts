@@ -29,6 +29,11 @@ export interface Draft {
   id: number;
   body: string;
   gif?: DraftGif;
+  /**
+   * The timeline tag this draft was posted under, without a leading `#`.
+   * Absent when the post is not tagged.
+   */
+  tag?: string;
   /** Whether the local profile has liked this post. */
   liked?: boolean;
   createdAt: string;

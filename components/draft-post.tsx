@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 
 import { DefaultAvatar } from "@/components/default-avatar";
-import { HeartIcon, MoreIcon, ShareIcon } from "@/components/icons";
+import {
+  HeartIcon,
+  MoreIcon,
+  ShareIcon,
+  TagIcon,
+} from "@/components/icons";
 import { MAX_DRAFT_BODY_LENGTH, type Draft } from "@/lib/drafts";
 import { DEFAULT_PROFILE } from "@/lib/profile";
 
@@ -220,6 +225,15 @@ export function DraftPost({
               playsInline
               className="mt-3 h-auto max-h-[510px] w-full rounded-2xl border border-line bg-white/5 object-cover"
             />
+          ) : null}
+
+          {draft.tag ? (
+            <p className="mt-2">
+              <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[13px] font-medium text-muted">
+                <TagIcon className="h-3.5 w-3.5" />
+                {draft.tag}
+              </span>
+            </p>
           ) : null}
 
           <div className="-ml-2 mt-3 flex items-center gap-1 text-muted">

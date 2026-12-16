@@ -137,3 +137,20 @@ export function PlusIcon({ className = defaultClassName }: IconProps) {
     </Icon>
   );
 }
+
+export function TagIcon({ className = defaultClassName }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" />
+      <circle cx="7.5" cy="7.5" r="1.25" />
+    </Icon>
+  );
+}
+
+export function CheckIcon({ className = defaultClassName }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m5 12.5 4.5 4.5L19 7" />
+    </Icon>
+  );
+}

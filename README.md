@@ -14,7 +14,11 @@ layer. The app is text-only.
 | `lib/db/schema.ts` | The `Draft` entity interface. |
 | `lib/db/index.ts` | The single Dexie instance, database version, indexes, and a client-side guard. |
 | `lib/drafts.ts` | Data-access repository: list, search, get, create, update, delete, change notifications. |
+| `lib/tags.ts` | Timeline tag rules (limits, normalization) and the `localStorage`-backed tag store. |
+| `components/timeline-provider.tsx` | Shared timeline state: the user's tags and the selected tab. |
+| `components/feed-tabs.tsx` | Timeline header: the fixed "All" tab, user tags, and the tag manager. |
 | `components/compose-box.tsx` | X-style composer that writes a draft to IndexedDB. |
+| `components/tag-picker.tsx` | Composer panel for choosing (or clearing) a post's tag. |
 | `components/draft-list.tsx` | Client-side draft list with inline editing and deletion. |
 
 IndexedDB only exists in the browser. All persistence calls run in Client
@@ -32,6 +36,20 @@ Database name: `drafts`, version `2`.
 
 Schema changes belong in `lib/db/index.ts`: add a new `version(n).stores(...)`
 block and an `upgrade()` callback when existing rows need to be transformed.
+
+### Timeline tags
+
+The timeline always starts with an "All" tab. Next to it, the user can add up
+to five of their own tags with the `+` control on the left of the tab strip;
+that popover also removes tags.
+
+- The tag list is a UI preference, not post data, so it lives in
+  `localStorage` under `timeline:tags` and is read with
+  `useSyncExternalStore`.
+- A draft stores an optional `tag` string in IndexedDB. Posts without a tag
+  appear under "All" only, and removing a tag leaves its posts untouched.
+- The composer's tag button (the tag icon that replaced the schedule icon)
+  picks one of the existing tags or "No tag".
 
 ### Where data lives
 

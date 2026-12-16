@@ -20,8 +20,10 @@ import {
   LocationIcon,
   LockIcon,
   PollIcon,
-  ScheduleIcon,
+  TagIcon,
 } from "@/components/icons";
+import { TagPickerPanel } from "@/components/tag-picker";
+import { useTimeline } from "@/components/timeline-provider";
 import {
   createDraft,
   MAX_DRAFT_BODY_LENGTH,
@@ -46,15 +48,20 @@ function toolbarButtonClass(isActive: boolean) {
 }
 
 export function ComposeBox() {
+  const { tags } = useTimeline();
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [gif, setGif] = useState<DraftGif | null>(null);
-  const [openPicker, setOpenPicker] = useState<"emoji" | "gif" | null>(null);
+  const [tag, setTag] = useState<string | null>(null);
+  const [openPicker, setOpenPicker] = useState<"emoji" | "gif" | "tag" | null>(
+    null,
+  );
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const gifPickerRef = useRef<HTMLDivElement>(null);
+  const tagPickerRef = useRef<HTMLDivElement>(null);
   const postButtonRef = useRef<HTMLButtonElement>(null);
   // The textarea is blurred while a picker has focus, so remember where the
   // caret was before each emoji is inserted.
@@ -62,6 +69,7 @@ export function ComposeBox() {
 
   const isEmojiPickerOpen = openPicker === "emoji";
   const isGifPickerOpen = openPicker === "gif";
+  const isTagPickerOpen = openPicker === "tag";
   const canPost = body.trim().length > 0 || gif !== null;
 
   const rememberSelection = useCallback(() => {
@@ -117,6 +125,14 @@ export function ComposeBox() {
     [closePicker],
   );
 
+  const chooseTag = useCallback(
+    (selected: string | null) => {
+      setTag(selected);
+      closePicker();
+    },
+    [closePicker],
+  );
+
   useEffect(() => {
     if (!openPicker) return;
 
@@ -124,6 +140,7 @@ export function ComposeBox() {
       const target = event.target as Node;
       if (pickerRef.current?.contains(target)) return;
       if (gifPickerRef.current?.contains(target)) return;
+      if (tagPickerRef.current?.contains(target)) return;
       dismissPicker();
     }
 
@@ -162,9 +179,10 @@ export function ComposeBox() {
     setError(null);
 
     try {
-      await createDraft(body, gif);
+      await createDraft(body, gif, tag);
       setBody("");
       setGif(null);
+      setTag(null);
       selectionRef.current = { start: 0, end: 0 };
     } catch (cause) {
       setError(
@@ -237,6 +255,23 @@ export function ComposeBox() {
             </p>
           ) : null}
 
+          {tag ? (
+            <div className="mt-2 flex">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/[0.03] py-1 pl-2.5 pr-1 text-[13px] font-medium text-foreground/90">
+                <TagIcon className="h-3.5 w-3.5 text-muted" />
+                {tag}
+                <button
+                  type="button"
+                  aria-label={`Remove tag ${tag}`}
+                  onClick={() => setTag(null)}
+                  className="ml-0.5 flex h-5 w-5 items-center justify-center rounded-full text-muted transition-colors hover:bg-white/10 hover:text-foreground"
+                >
+                  <CloseIcon className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            </div>
+          ) : null}
+
           <div className="mt-1 flex items-center justify-between gap-3 py-1">
             <div className="-ml-2 flex items-center gap-0.5 text-foreground/90 sm:gap-1">
               <ToolbarIcon>
@@ -306,9 +341,36 @@ export function ComposeBox() {
                 ) : null}
               </div>
 
-              <ToolbarIcon>
-                <ScheduleIcon />
-              </ToolbarIcon>
+              <div ref={tagPickerRef} className="relative">
+                <button
+                  type="button"
+                  aria-label="Tag this post"
+                  aria-haspopup="dialog"
+                  aria-expanded={isTagPickerOpen}
+                  onClick={() =>
+                    isTagPickerOpen ? closePicker() : setOpenPicker("tag")
+                  }
+                  className={toolbarButtonClass(isTagPickerOpen || tag !== null)}
+                >
+                  <TagIcon />
+                </button>
+
+                {isTagPickerOpen ? (
+                  <div
+                    role="dialog"
+                    aria-label="Tag picker"
+                    onKeyDown={handlePickerKeyDown}
+                    className="fixed inset-x-3 bottom-3 z-40 sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-80"
+                  >
+                    <TagPickerPanel
+                      tags={tags}
+                      selected={tag}
+                      onSelect={chooseTag}
+                    />
+                  </div>
+                ) : null}
+              </div>
+
               <ToolbarIcon>
                 <LocationIcon />
               </ToolbarIcon>
