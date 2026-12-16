@@ -6,6 +6,7 @@ import { DraftPost } from "@/components/draft-post";
 import { useTimeline } from "@/components/timeline-provider";
 import {
   deleteDraft,
+  ensureWelcomeDraft,
   listDrafts,
   setDraftLiked,
   subscribeToDrafts,
@@ -101,6 +102,12 @@ export function DraftList() {
       requestRef.current += 1;
     };
   }, [activeTag, load]);
+
+  useEffect(() => {
+    // The welcome post is a nicety: if storage is blocked, the timeline still
+    // works without it.
+    void ensureWelcomeDraft().catch(() => {});
+  }, []);
 
   function startEditing(draft: Draft) {
     setEditingId(draft.id);

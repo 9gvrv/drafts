@@ -167,6 +167,79 @@ export async function createDraft(
   return draft;
 }
 
+const WELCOME_SEEDED_KEY = "drafts:welcome-seeded";
+
+const WELCOME_BODY = `Welcome to Drafts 👋
+
+Think X, minus the audience. Jot down notes, ideas, and half-thoughts; tag them or add a GIF when it feels right. Everything stays in this browser, so nobody is watching and nobody is judging.
+
+Make yourself at home.`;
+
+function welcomeWasSeeded(): boolean {
+  if (typeof window === "undefined") return true;
+
+  try {
+    return window.localStorage.getItem(WELCOME_SEEDED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markWelcomeSeeded(): void {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(WELCOME_SEEDED_KEY, "1");
+  } catch {
+    // Blocked storage means the author check below has to prevent duplicates.
+  }
+}
+
+async function seedWelcomeDraft(): Promise<void> {
+  if (welcomeWasSeeded()) return;
+
+  const created = await withStorageErrors("save the welcome post", async () => {
+    const db = getDb();
+    const appPosts = await db.drafts
+      .filter((draft) => draft.author === "draftx")
+      .count();
+    if (appPosts > 0) return false;
+
+    const timestamp = nowIso();
+    await db.drafts.add({
+      body: WELCOME_BODY,
+      author: "draftx",
+      liked: false,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    });
+
+    return true;
+  });
+
+  markWelcomeSeeded();
+  if (created) notifyDraftsChanged();
+}
+
+let welcomeSeed: Promise<void> | null = null;
+
+/**
+ * Adds the one-time welcome post from `@draftx`.
+ *
+ * The `localStorage` marker is set when seeding finishes, so a welcome post the
+ * user deletes stays deleted instead of coming back on the next visit. The
+ * promise is shared so re-mounting the list (or Strict Mode double effects)
+ * cannot seed twice.
+ */
+export function ensureWelcomeDraft(): Promise<void> {
+  welcomeSeed ??= seedWelcomeDraft().catch((cause) => {
+    welcomeSeed = null;
+    throw cause;
+  });
+
+  return welcomeSeed;
+}
+
 /**
  * Updates a draft's body.
  */

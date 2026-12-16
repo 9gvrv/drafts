@@ -10,7 +10,7 @@ import {
   TagIcon,
 } from "@/components/icons";
 import { MAX_DRAFT_BODY_LENGTH, normalizeBody, type Draft } from "@/lib/drafts";
-import { DEFAULT_PROFILE } from "@/lib/profile";
+import { APP_PROFILE, DEFAULT_PROFILE } from "@/lib/profile";
 
 const fullDateFormat = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
@@ -73,6 +73,8 @@ export function DraftPost({
 
   // Drafts written before blank-line normalization may still carry padding.
   const body = normalizeBody(draft.body);
+  const isAppPost = draft.author === "draftx";
+  const profile = isAppPost ? APP_PROFILE : DEFAULT_PROFILE;
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -142,17 +144,18 @@ export function DraftPost({
   return (
     <article className="border-b border-line px-4 py-3 transition-colors hover:bg-white/[0.02]">
       <div className="flex gap-3">
-        <DefaultAvatar className="h-10 w-10" />
+        <DefaultAvatar
+          variant={isAppPost ? "app" : "user"}
+          className="h-10 w-10"
+        />
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[15px] leading-5">
               <span className="font-bold text-foreground">
-                {DEFAULT_PROFILE.name}
+                {profile.name}
               </span>
-              <span className="truncate text-muted">
-                {DEFAULT_PROFILE.handle}
-              </span>
+              <span className="truncate text-muted">{profile.handle}</span>
               <span className="text-muted">·</span>
               <time
                 dateTime={draft.createdAt}
@@ -181,17 +184,19 @@ export function DraftPost({
                   aria-label="Post actions"
                   className="absolute right-0 top-9 z-20 w-44 overflow-hidden rounded-xl border border-line bg-black shadow-2xl shadow-black/60"
                 >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onStartEdit(draft);
-                    }}
-                    className="flex w-full items-center px-4 py-3 text-left text-[15px] font-bold text-foreground transition-colors hover:bg-white/5"
-                  >
-                    Edit
-                  </button>
+                  {isAppPost ? null : (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onStartEdit(draft);
+                      }}
+                      className="flex w-full items-center px-4 py-3 text-left text-[15px] font-bold text-foreground transition-colors hover:bg-white/5"
+                    >
+                      Edit
+                    </button>
+                  )}
                   <button
                     type="button"
                     role="menuitem"

@@ -13,7 +13,7 @@ layer. The app is text-only.
 | --- | --- |
 | `lib/db/schema.ts` | The `Draft` entity interface. |
 | `lib/db/index.ts` | The single Dexie instance, database version, indexes, and a client-side guard. |
-| `lib/drafts.ts` | Data-access repository: list, search, get, create, update, delete, change notifications. |
+| `lib/drafts.ts` | Data-access repository: list, search, get, create, update, delete, change notifications, and the one-time welcome post. |
 | `lib/tags.ts` | Timeline tag rules (limits, normalization) and the `localStorage`-backed tag store. |
 | `components/timeline-provider.tsx` | Shared timeline state: the user's tags and the selected tab. |
 | `components/feed-tabs.tsx` | Timeline header: the fixed "All" tab, user tags, and the tag manager. |
@@ -56,6 +56,16 @@ that popover also removes tags.
 Drafts are scoped to the browser profile and origin. They survive page
 refreshes and restarts, but they do **not** sync across browsers, devices, or
 private windows. Clearing site data for the app deletes the drafts.
+
+### Welcome post
+
+The first visit seeds one post from `@draftx` that explains what Drafts is. It
+is an ordinary local draft: it can be liked or deleted. A
+`localStorage` marker (`drafts:welcome-seeded`) is written when it is created,
+so deleting it is permanent and the next visit does not add it back.
+
+The app icon (`app/icon.svg`) is a pencil mark in the accent colour, matching
+the `draftx` avatar.
 
 ## Setup
 

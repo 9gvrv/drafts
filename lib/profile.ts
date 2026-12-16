@@ -6,3 +6,11 @@ export const DEFAULT_PROFILE = {
   name: "You",
   handle: "@you",
 } as const;
+
+/**
+ * The app account that authors seeded posts, like the welcome post.
+ */
+export const APP_PROFILE = {
+  name: "draftx",
+  handle: "@draftx",
+} as const;

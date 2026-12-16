@@ -34,6 +34,11 @@ export interface Draft {
    * Absent when the post is not tagged.
    */
   tag?: string;
+  /**
+   * Set on posts the app writes itself, such as the welcome post, so they show
+   * under the `draftx` account instead of the local profile.
+   */
+  author?: "draftx";
   /** Whether the local profile has liked this post. */
   liked?: boolean;
   createdAt: string;
