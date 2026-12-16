@@ -15,8 +15,20 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
-function normalizeBody(body: string): string {
-  return body.slice(0, MAX_DRAFT_BODY_LENGTH);
+/**
+ * Cleans post text before it is stored or displayed: normalizes line endings,
+ * drops trailing whitespace on each line, collapses runs of blank lines to a
+ * single blank line, and trims the surrounding whitespace. That keeps blank
+ * padding out of posts and leaves no gap between the text and an attached GIF.
+ */
+export function normalizeBody(body: string): string {
+  return body
+    .replace(/\r\n?/g, "\n")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n(?:[ \t]*\n)+/g, "\n\n")
+    .trim()
+    .slice(0, MAX_DRAFT_BODY_LENGTH)
+    .trim();
 }
 
 /**

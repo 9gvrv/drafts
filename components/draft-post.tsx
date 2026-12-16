@@ -9,7 +9,7 @@ import {
   ShareIcon,
   TagIcon,
 } from "@/components/icons";
-import { MAX_DRAFT_BODY_LENGTH, type Draft } from "@/lib/drafts";
+import { MAX_DRAFT_BODY_LENGTH, normalizeBody, type Draft } from "@/lib/drafts";
 import { DEFAULT_PROFILE } from "@/lib/profile";
 
 const fullDateFormat = new Intl.DateTimeFormat("en", {
@@ -70,6 +70,9 @@ export function DraftPost({
 }: DraftPostProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Drafts written before blank-line normalization may still carry padding.
+  const body = normalizeBody(draft.body);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -206,9 +209,9 @@ export function DraftPost({
             </div>
           </div>
 
-          {draft.body ? (
+          {body ? (
             <p className="mt-0.5 whitespace-pre-wrap break-words text-[15px] leading-5 text-foreground">
-              {draft.body}
+              {body}
             </p>
           ) : null}
 
