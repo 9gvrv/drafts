@@ -166,11 +166,24 @@ export function ComposeBox() {
     }
   }
 
+  // Enter posts; Shift+Enter adds a newline. Enter that confirms an IME
+  // composition also inserts a newline instead of submitting.
+  function handleTextareaKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey) return;
+    if (event.nativeEvent.isComposing) return;
+
+    event.preventDefault();
+    if (!canPost || isSubmitting) return;
+
+    // Submit through the Post button so the form's submitter guard allows it.
+    event.currentTarget.form?.requestSubmit(postButtonRef.current);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     // Controls inside the emoji and GIF pickers live inside this form; only
-    // the Post button (or the textarea via Enter) may submit it.
+    // the Post button (which Enter also triggers) may submit it.
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     if (submitter && submitter !== postButtonRef.current) return;
     if (!canPost || isSubmitting) return;
@@ -221,6 +234,7 @@ export function ComposeBox() {
             }}
             onSelect={rememberSelection}
             onBlur={rememberSelection}
+            onKeyDown={handleTextareaKeyDown}
             className="field-sizing-content min-h-[52px] w-full resize-none bg-transparent py-2 text-[20px] leading-6 text-foreground outline-none placeholder:text-muted"
           />
 
